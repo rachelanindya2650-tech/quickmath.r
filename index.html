@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coquette Math Challenge - Deluxe Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;600&display=swap');
+
+        :root {
+            --pink-light: #fce4ec;
+            --pink-soft: #f8bbd0;
+            --pink-main: #f06292;
+            --pink-dark: #ad1457;
+            --cream: #fff5f8;
+            --white: #ffffff;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--pink-light);
+            background-image: radial-gradient(var(--pink-soft) 1px, transparent 1px);
+            background-size: 30px 30px;
+            font-family: 'Poppins', sans-serif;
+            color: #4a4a4a;
+        }
+
+        /* Dekorasi Statis */
+        .decoration { position: fixed; pointer-events: none; z-index: 0; opacity: 0.5; font-size: 2rem; }
+
+        #game-container {
+            position: relative;
+            background: var(--cream);
+            width: 90%;
+            max-width: 550px;
+            min-height: 550px;
+            padding: 40px;
+            border-radius: 40px;
+            box-shadow: 0 20px 50px rgba(240, 98, 146, 0.2);
+            border: 10px solid var(--white);
+            text-align: center;
+            z-index: 10;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #game-container::before {
+            content: "୨୧";
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 45px;
+            color: var(--pink-main);
+            background: var(--cream);
+            padding: 0 20px;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            color: var(--pink-main);
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        /* Screen States */
+        .screen { display: none; animation: fadeIn 0.5s; flex: 1; }
+        .active { display: flex; flex-direction: column; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: var(--pink-main);
+            padding: 10px;
+            border-bottom: 2px dashed var(--pink-soft);
+        }
+
+        /* Timer */
+        #timer-container {
+            width: 100%;
+            height: 14px;
+            background: #eee;
+            border-radius: 10px;
+            margin-bottom: 25px;
+            border: 2px solid var(--white);
+            overflow: hidden;
+        }
+        #timer-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, var(--pink-soft), var(--pink-main));
+        }
+
+        /* Question Box */
+        #question-box {
+            font-family: 'Playfair Display', serif;
+            font-size: 48px;
+            margin: 20px 0;
+            padding: 25px;
+            background: var(--white);
+            border-radius: 25px;
+            color: #333;
+            box-shadow: inset 0 2px 15px rgba(0,0,0,0.03);
+            border: 1px solid var(--pink-light);
+        }
+
+        /* Grid */
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .btn {
+            background: var(--white);
+            border: 2px solid var(--pink-soft);
+            padding: 15px;
+            font-size: 18px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: var(--pink-main);
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            margin: 5px;
+        }
+
+        .btn:hover { background: var(--pink-light); transform: translateY(-3px); box-shadow: 0 5px 15px rgba(240, 98, 146, 0.1); }
+
+        .btn-main {
+            background: var(--pink-main);
+            color: var(--white);
+            border: none;
+            padding: 15px 40px;
+            width: 100%;
+            max-width: 300px;
+            font-size: 18px;
+            border-radius: 50px;
+            margin: 10px auto;
+            box-shadow: 0 8px 20px rgba(240, 98, 146, 0.3);
+            cursor: pointer;
+        }
+
+        .btn-main:hover { background: var(--pink-dark); }
+
+        /* Formula Panel Updated */
+        #formula-panel {
+            text-align: left;
+            font-size: 13px;
+            height: 380px;
+            overflow-y: auto;
+            padding: 20px;
+            background: var(--white);
+            border-radius: 25px;
+            border: 1px solid var(--pink-soft);
+            scrollbar-width: thin;
+            scrollbar-color: var(--pink-soft) transparent;
+        }
+        #formula-panel::-webkit-scrollbar { width: 6px; }
+        #formula-panel::-webkit-scrollbar-thumb { background: var(--pink-soft); border-radius: 10px; }
+
+        .formula-section { margin-bottom: 20px; }
+        .formula-section h3 { 
+            color: var(--pink-main); 
+            font-family: 'Playfair Display', serif; 
+            border-bottom: 1px solid var(--pink-light);
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+        .formula-item { margin-bottom: 8px; line-height: 1.6; }
+        .formula-item b { color: var(--pink-dark); display: block; margin-bottom: 2px; }
+
+        /* Level Selector */
+        .level-selector { display: flex; justify-content: center; gap: 15px; margin: 20px 0; }
+        .lvl-badge {
+            width: 60px; height: 60px; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; border: 2px solid var(--pink-main); cursor: pointer; font-weight: bold;
+            font-size: 20px; transition: 0.3s;
+        }
+        .lvl-badge.locked { opacity: 0.4; cursor: not-allowed; filter: grayscale(1); }
+        .lvl-badge.active { background: var(--pink-main); color: white; box-shadow: 0 5px 15px rgba(240, 98, 146, 0.3); }
+
+    </style>
+</head>
+<body>
+
+<div class="decoration" style="top: 5%; left: 5%;">🌸</div>
+<div class="decoration" style="top: 15%; right: 10%;">🎀</div>
+<div class="decoration" style="bottom: 10%; left: 10%;">🌷</div>
+<div class="decoration" style="bottom: 5%; right: 5%;">✨</div>
+
+<div id="game-container">
+    
+    <!-- MENU UTAMA -->
+    <div id="screen-menu" class="screen active">
+        <h1>Math Coquette ୨୧</h1>
+        <p>Belajar Matematika jadi lebih cantik & seru!</p>
+        
+        <div style="margin: 40px 0; display: flex; flex-direction: column; align-items: center;">
+            <button class="btn-main" onclick="showScreen('screen-levels')">Mulai Bermain 🎀</button>
+            <button class="btn-main" style="background: var(--pink-soft); color: var(--pink-dark);" onclick="showScreen('screen-formulas')">Buku Rumus 📚</button>
+        </div>
+        <p style="font-size: 12px; color: var(--pink-soft);">୨୧ Kurikulum Merdeka SMA ୨୧</p>
+    </div>
+
+    <!-- LEVEL SELECTOR -->
+    <div id="screen-levels" class="screen">
+        <h1>Pilih Level ୨୧</h1>
+        <p>Gunakan Save Point untuk lanjut</p>
+        <div class="level-selector">
+            <div class="lvl-badge active" onclick="setStartLevel(1)">1</div>
+            <div id="badge-4" class="lvl-badge locked" onclick="setStartLevel(4)">4</div>
+            <div id="badge-7" class="lvl-badge locked" onclick="setStartLevel(7)">7</div>
+        </div>
+        <p id="level-hint" style="font-size: 13px; color: var(--pink-dark); margin-bottom: 20px;">
+            Level 4 terbuka: Skor 30<br>Level 7 terbuka: Skor 80
+        </p>
+        <button class="btn-main" onclick="startGame()">Konfirmasi & Main ✨</button>
+        <button class="btn" style="border:none" onclick="showScreen('screen-menu')">Kembali ke Menu</button>
+    </div>
+
+    <!-- GAMEPLAY -->
+    <div id="screen-game" class="screen">
+        <div class="stats-bar">
+            <span>Level: <span id="level-text">1</span></span>
+            <span>Skor: <span id="score-text">0</span></span>
+        </div>
+        <div id="timer-container">
+            <div id="timer-bar"></div>
+        </div>
+        <div id="question-box">? + ?</div>
+        <div class="options-grid" id="options-container"></div>
+    </div>
+
+    <!-- RUMUS PANEL UPDATED -->
+    <div id="screen-formulas" class="screen">
+        <h1>Buku Rumus ୨୧</h1>
+        <div id="formula-panel">
+            <div class="formula-section">
+                <h3>✿ Eksponen & Logaritma</h3>
+                <div class="formula-item">
+                    <b>Eksponen:</b>
+                    $a^m \cdot a^n = a^{m+n}$<br>
+                    $(a^m)^n = a^{m \cdot n}$<br>
+                    $a^0 = 1$
+                </div>
+                <div class="formula-item">
+                    <b>Logaritma:</b>
+                    $^a\log(b \cdot c) = ^a\log b + ^a\log c$<br>
+                    $^a\log(b/c) = ^a\log b - ^a\log c$<br>
+                    $^a\log b^n = n \cdot ^a\log b$
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <h3>✿ Persamaan Kuadrat</h3>
+                <div class="formula-item">
+                    <b>Bentuk Umum:</b> $ax^2 + bx + c = 0$
+                </div>
+                <div class="formula-item">
+                    <b>Rumus ABC:</b> $x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$
+                </div>
+                <div class="formula-item">
+                    <b>Jumlah & Kali Akar:</b><br>
+                    $x_1 + x_2 = -b/a$<br>
+                    $x_1 \cdot x_2 = c/a$
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <h3>✿ Trigonometri</h3>
+                <div class="formula-item">
+                    <b>Identitas:</b> $\sin^2 x + \cos^2 x = 1$
+                </div>
+                <div class="formula-item">
+                    <b>Sudut Rangkap:</b><br>
+                    $\sin 2x = 2 \sin x \cos x$<br>
+                    $\cos 2x = \cos^2 x - \sin^2 x$
+                </div>
+                <div class="formula-item">
+                    <b>Aturan Sinus:</b> $\frac{a}{\sin A} = \frac{b}{\sin B} = \frac{c}{\sin C}$
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <h3>✿ Kalkulus (Turunan & Integral)</h3>
+                <div class="formula-item">
+                    <b>Turunan:</b> $f(x) = ax^n \rightarrow f'(x) = n \cdot ax^{n-1}$
+                </div>
+                <div class="formula-item">
+                    <b>Integral:</b> $\int ax^n dx = \frac{a}{n+1}x^{n+1} + C$
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <h3>✿ Barisan & Deret</h3>
+                <div class="formula-item">
+                    <b>Aritmetika:</b> $U_n = a + (n-1)b$<br>
+                    $S_n = \frac{n}{2}(a + U_n)$
+                </div>
+                <div class="formula-item">
+                    <b>Geometri:</b> $U_n = a \cdot r^{n-1}$<br>
+                    $S_n = \frac{a(r^n - 1)}{r - 1}$
+                </div>
+            </div>
+
+            <div class="formula-section">
+                <h3>✿ Statistika</h3>
+                <div class="formula-item">
+                    <b>Mean (Rata-rata):</b> $\bar{x} = \frac{\sum x}{n}$
+                </div>
+                <div class="formula-item">
+                    <b>Simpangan Baku:</b> $s = \sqrt{\frac{\sum(x-\bar{x})^2}{n}}$
+                </div>
+            </div>
+        </div>
+        <button class="btn-main" style="margin-top:20px" onclick="showScreen('screen-menu')">Selesai Membaca 🎀</button>
+    </div>
+
+    <!-- OVERLAY GAME OVER -->
+    <div id="screen-over" class="screen">
+        <h2 id="over-title">Waktu Habis!</h2>
+        <p id="over-score">Skor Kamu: 0</p>
+        <div id="new-unlock" style="color: var(--pink-dark); font-weight: bold; margin: 15px 0; display: none;">💖 Baru Terbuka: Level Baru! ୨୧</div>
+        <button class="btn-main" onclick="showScreen('screen-levels')">Main Lagi 🎀</button>
+        <button class="btn" style="border:none" onclick="showScreen('screen-menu')">Menu Utama</button>
+    </div>
+</div>
+
+<script>
+    let score = 0;
+    let currentLevel = 1;
+    let selectedStartLevel = 1;
+    let timerInterval;
+    let currentAnswer = 0;
+    let baseTime = 12; // Sedikit lebih longgar agar tidak terlalu stres
+    
+    let maxUnlockedLevel = 1;
+
+    function showScreen(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        
+        if(screenId === 'screen-levels') {
+            updateLevelSelectorUI();
+        }
+    }
+
+    function updateLevelSelectorUI() {
+        const b4 = document.getElementById('badge-4');
+        const b7 = document.getElementById('badge-7');
+        
+        if(maxUnlockedLevel >= 4) b4.classList.remove('locked');
+        if(maxUnlockedLevel >= 7) b7.classList.remove('locked');
+        
+        document.querySelectorAll('.lvl-badge').forEach(b => b.classList.remove('active'));
+        const targetIdx = selectedStartLevel === 1 ? 1 : (selectedStartLevel === 4 ? 2 : 3);
+        const activeBadge = document.querySelector(`.lvl-badge:nth-child(${targetIdx})`);
+        if(activeBadge) activeBadge.classList.add('active');
+    }
+
+    function setStartLevel(lvl) {
+        if(lvl === 4 && maxUnlockedLevel < 4) return;
+        if(lvl === 7 && maxUnlockedLevel < 7) return;
+        
+        selectedStartLevel = lvl;
+        updateLevelSelectorUI();
+    }
+
+    function startGame() {
+        score = (selectedStartLevel === 1) ? 0 : (selectedStartLevel === 4 ? 30 : 80);
+        currentLevel = selectedStartLevel;
+        showScreen('screen-game');
+        document.getElementById('score-text').innerText = score;
+        document.getElementById('level-text').innerText = currentLevel;
+        nextQuestion();
+    }
+
+    function nextQuestion() {
+        clearInterval(timerInterval);
+        let num1, num2, operator;
+        
+        if (currentLevel <= 3) {
+            num1 = Math.floor(Math.random() * 20) + 1;
+            num2 = Math.floor(Math.random() * 20) + 1;
+            operator = '+';
+            currentAnswer = num1 + num2;
+        } else if (currentLevel <= 6) {
+            num1 = Math.floor(Math.random() * 50) + 10;
+            num2 = Math.floor(Math.random() * 40) + 5;
+            operator = Math.random() > 0.5 ? '+' : '-';
+            currentAnswer = (operator === '+') ? num1 + num2 : num1 - num2;
+        } else {
+            num1 = Math.floor(Math.random() * 15) + 2;
+            num2 = Math.floor(Math.random() * 12) + 2;
+            operator = '×';
+            currentAnswer = num1 * num2;
+        }
+
+        document.getElementById('question-box').innerText = `${num1} ${operator} ${num2}`;
+        generateOptions(currentAnswer);
+        startTimer();
+    }
+
+    function generateOptions(correct) {
+        const container = document.getElementById('options-container');
+        container.innerHTML = '';
+        let options = [correct];
+        while (options.length < 4) {
+            let offset = Math.floor(Math.random() * 12) + 1;
+            let fake = Math.random() > 0.5 ? correct + offset : correct - offset;
+            if (fake !== correct && !options.includes(fake)) options.push(fake);
+        }
+        options.sort(() => Math.random() - 0.5);
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt);
+            container.appendChild(btn);
+        });
+    }
+
+    function startTimer() {
+        let duration = Math.max(2.5, baseTime - (currentLevel * 0.5));
+        let current = duration;
+        const bar = document.getElementById('timer-bar');
+        timerInterval = setInterval(() => {
+            current -= 0.05;
+            bar.style.width = (current / duration) * 100 + '%';
+            if (current <= 0) gameOver("Waktu Habis! 🎀");
+        }, 50);
+    }
+
+    function checkAnswer(selected) {
+        if (selected === currentAnswer) {
+            score += 10;
+            currentLevel = Math.floor(score / 10) + 1;
+            
+            if(score >= 30 && maxUnlockedLevel < 4) maxUnlockedLevel = 4;
+            if(score >= 80 && maxUnlockedLevel < 7) maxUnlockedLevel = 7;
+            
+            document.getElementById('score-text').innerText = score;
+            document.getElementById('level-text').innerText = currentLevel;
+            nextQuestion();
+        } else {
+            gameOver("Jawaban Salah! 🌷");
+        }
+    }
+
+    function gameOver(reason) {
+        clearInterval(timerInterval);
+        showScreen('screen-over');
+        document.getElementById('over-title').innerText = reason;
+        document.getElementById('over-score').innerText = `Skor Akhir: ${score}`;
+        
+        const unlockNote = document.getElementById('new-unlock');
+        if ((score >= 30 && score < 40 && maxUnlockedLevel >= 4) || (score >= 80 && score < 90 && maxUnlockedLevel >= 7)) {
+            unlockNote.style.display = 'block';
+        } else {
+            unlockNote.style.display = 'none';
+        }
+    }
+
+    window.onload = () => showScreen('screen-menu');
+</script>
+
+</body>
+</html>
